@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1410">
+<title>FIFA Night</title>
+<style>
+  :root {
+    --bg: #0b1410; --card: #13211b; --card2: #182a22; --line: #24382e;
+    --text: #e8f2ec; --muted: #8aa597; --accent: #3ddc84; --gold: #f5c542; --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding-bottom: 40px; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 0 14px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 18px 0 10px; }
+  header h1 { font-size: 22px; margin: 0; letter-spacing: .5px; }
+  header h1 span { color: var(--accent); }
+  nav { display: flex; gap: 6px; background: var(--card); padding: 5px; border-radius: 12px; margin-bottom: 14px;
+    position: sticky; top: 0; z-index: 5; border: 1px solid var(--line); }
+  nav button { flex: 1; background: none; border: 0; color: var(--muted); padding: 10px; border-radius: 8px;
+    font: inherit; font-weight: 600; cursor: pointer; }
+  nav button.on { background: var(--accent); color: #062312; }
+  .banner { font-size: 13px; padding: 9px 12px; border-radius: 10px; margin-bottom: 12px;
+    background: #2a2412; color: #f3dc9a; border: 1px solid #4a3f1c; }
+  .banner.err { background: #2d1416; color: #ffb3b3; border-color: #5a2328; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  .card h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 12px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 16px; }
+  .muted { color: var(--muted); } .small { font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 10px 0; }
+  .row.end { justify-content: flex-end; } .row.wrap { flex-wrap: wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--card2); color: var(--muted); padding: 9px 14px;
+    border-radius: 999px; font: inherit; cursor: pointer; }
+  .chip.on { border-color: var(--accent); color: var(--text); background: #1c3a2a; }
+  .chip.on::before { content: "✓ "; color: var(--accent); }
+  input, select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font: inherit; min-width: 0; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .btn { border: 0; border-radius: 10px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer;
+    background: var(--card2); color: var(--text); border: 1px solid var(--line); }
+  .btn.primary { background: var(--accent); color: #062312; border-color: var(--accent); }
+  .btn.big { width: 100%; padding: 15px; font-size: 17px; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { background: transparent; color: var(--danger); border-color: #5a2328; }
+  .btn.small { padding: 7px 12px; font-size: 14px; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .icon-btn { background: var(--card); border: 1px solid var(--line); color: var(--text); width: 40px; height: 40px;
+    border-radius: 10px; font-size: 18px; cursor: pointer; }
+  body.busy button { pointer-events: none; opacity: .7; }
+  .team { display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: var(--card2);
+    border-radius: 10px; margin-bottom: 8px; font-weight: 600; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { white-space: nowrap; text-align: right; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  td { text-align: right; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+  th:nth-child(2), td:nth-child(2) { text-align: left; } th:first-child, td:first-child { text-align: left; width: 22px; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  tr.lead td { color: var(--gold); font-weight: 700; }
+  td .dot { display: inline-block; vertical-align: middle; margin-right: 6px; width: 9px; height: 9px; }
+  .pts { font-weight: 700; }
+  .scroll { overflow-x: auto; }
+  .match { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .match.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .match.done { opacity: .85; }
+  .mhead { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 8px; flex-wrap: wrap; }
+  .tag { background: var(--accent); color: #062312; font-weight: 800; padding: 2px 7px; border-radius: 6px; font-size: 11px; }
+  .mrow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+  .tname { display: flex; gap: 7px; align-items: center; font-weight: 600; font-size: 15px; }
+  .tname.right { justify-content: flex-end; text-align: right; }
+  .tname.right .dot { order: 2; }
+  .score { font-size: 22px; font-weight: 800; letter-spacing: 1px; white-space: nowrap; }
+  .scorein { display: flex; align-items: center; gap: 6px; }
+  .scorein input { width: 54px; text-align: center; font-size: 20px; font-weight: 700; padding: 8px 4px; }
+  .mactions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+  .match.done .mactions { margin-top: 4px; }
+  .champ { text-align: center; background: linear-gradient(160deg, #2b2610, #13211b); border-color: #5b4b17; }
+  .champ .trophy { font-size: 40px; }
+  .champ b { color: var(--gold); font-size: 20px; }
+  details.night summary { list-style: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 10px; }
+  details.night summary::-webkit-details-marker { display: none; }
+  details.night[open] summary { margin-bottom: 12px; }
+  details.night b { color: var(--gold); }
+  .hm { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .hm span:last-child { text-align: right; } .hm b { white-space: nowrap; }
+  .hm:last-child { border-bottom: 0; }
+  .split { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .split select { flex: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>⚽ FIFA <span>Night</span></h1>
+    <button class="icon-btn" data-action="refresh" title="Refresh">↻</button>
+  </header>
+  <div id="banner"></div>
+  <nav>
+    <button data-action="tab" data-tab="tonight">Tonight</button>
+    <button data-action="tab" data-tab="history">History</button>
+    <button data-action="tab" data-tab="stats">Stats</button>
+  </nav>
+  <main id="app"></main>
+</div>
+
+<script>
+/* ================== CONFIG — edit these ================== */
+const CONFIG = {
+  // Leave both empty to run in "local mode" (data stays on this device only).
+  SUPABASE_URL: "",   // e.g. "https://abcdefgh.supabase.co"
+  SUPABASE_KEY: "",   // the publishable (or "anon") key from Supabase > Project Settings > API Keys
+  PLAYERS: ["Player 1", "Player 2", "Player 3", "Player 4", "Player 5", "Player 6"],
+  POINTS_WIN: 3,
+  POINTS_DRAW: 1,
+};
+/* ========================================================== */
+
+const REMOTE = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY);
+const COLORS = ["#3ddc84", "#4db5ff", "#ff8a4d", "#c58cff", "#ff5fa2", "#f5c542"];
+const LS_KEY = "fifa-night-v1";
+
+/* ---------- storage: Supabase REST or localStorage ---------- */
+let memStore = {};
+const clone = o => JSON.parse(JSON.stringify(o));
+function lsLoad() { try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch { return clone(memStore); } }
+function lsStore(o) { memStore = clone(o); try { localStorage.setItem(LS_KEY, JSON.stringify(o)); } catch {} }
+
+function sbHeaders(extra = {}) {
+  const h = { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json", ...extra };
+  if (CONFIG.SUPABASE_KEY.startsWith("eyJ")) h.Authorization = "Bearer " + CONFIG.SUPABASE_KEY; // legacy anon key
+  return h;
+}
+const sbUrl = q => CONFIG.SUPABASE_URL.replace(/\/+$/, "") + "/rest/v1/nights" + q;
+async function sbFetch(q, opts = {}) {
+  const r = await fetch(sbUrl(q), { ...opts, headers: sbHeaders(opts.headers) });
+  if (!r.ok) throw new Error((await r.text()) || r.status);
+  return r.status === 204 || r.headers.get("content-length") === "0" ? null : r.json().catch(() => null);
+}
+
+const db = {
+  async all() {
+    if (!REMOTE) return Object.values(lsLoad());
+    return (await sbFetch("?select=data&order=id.desc")).map(x => x.data);
+  },
+  async get(id) {
+    if (!REMOTE) return lsLoad()[id] || null;
+    const rows = await sbFetch("?select=data&id=eq." + encodeURIComponent(id));
+    return rows && rows[0] ? rows[0].data : null;
+  },
+  async save(night) {
+    if (!REMOTE) { const all = lsLoad(); all[night.id] = night; lsStore(all); return; }
+    await sbFetch("", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify([{ id: night.id, data: night, updated_at: new Date().toISOString() }]),
+    });
+  },
+  async remove(id) {
+    if (!REMOTE) { const all = lsLoad(); delete all[id]; lsStore(all); return; }
+    await sbFetch("?id=eq." + encodeURIComponent(id), { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  },
+};
+
+/* ---------- state ---------- */
+let nights = [], tab = "tonight", loading = true, error = "", busy = false;
+let draft = { selected: new Set(CONFIG.PLAYERS), guests: [], legs: 2, teams: null };
+let editing = new Set(), showExtra = false;
+
+/* ---------- helpers ---------- */
+const $app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pairKey = ps => [...ps].sort((a, b) => a.localeCompare(b)).join(" & ");
+const teamName = t => (t ? t.players.join(" & ") : "?");
+const played = m => Number.isInteger(m.hg) && Number.isInteger(m.ag);
+const fmtDate = iso => new Date(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const teamOf = (n, id) => n.teams.find(t => t.id === id);
+const colorOf = (n, id) => COLORS[n.teams.findIndex(t => t.id === id) % COLORS.length];
+const dot = c => `<span class="dot" style="--c:${c}"></span>`;
+const champNames = n => (n.champions || []).map(id => esc(teamName(teamOf(n, id)))).join(" / ") || "—";
+const pct = s => (s.MP ? Math.round((100 * s.W) / s.MP) : 0);
+
+function shuffle(a) {
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Random couples, trying not to repeat the couples from the last night.
+function makeTeams(players) {
+  const last = nights.find(n => n.teams && n.teams.length);
+  const lastPairs = new Set(last ? last.teams.map(t => pairKey(t.players)) : []);
+  let best = null, bestScore = Infinity;
+  for (let i = 0; i < 300 && bestScore > 0; i++) {
+    const s = shuffle(players), teams = [];
+    for (let k = 0; k < s.length; k += 2) teams.push({ id: "t" + (k / 2 + 1), players: [s[k], s[k + 1]] });
+    const score = teams.filter(t => lastPairs.has(pairKey(t.players))).length;
+    if (score < bestScore) { best = teams; bestScore = score; }
+  }
+  return best;
+}
+
+// Round robin (circle method). Each "leg" every couple plays every other couple once.
+function roundRobin(ids, legs) {
+  const arr0 = [...ids]; if (arr0.length % 2) arr0.push(null);
+  const n = arr0.length, rounds = [];
+  let arr = arr0;
+  for (let r = 0; r < n - 1; r++) {
+    const round = [];
+    for (let i = 0; i < n / 2; i++) { const a = arr[i], b = arr[n - 1 - i]; if (a && b) round.push([a, b]); }
+    rounds.push(round);
+    arr = [arr[0], arr[n - 1], ...arr.slice(1, n - 1)];
+  }
+  const out = [];
+  for (let l = 0; l < legs; l++) rounds.forEach(rd => rd.forEach(([a, b]) => out.push(l % 2 ? [b, a] : [a, b])));
+  return out.map(([home, away], i) => ({ id: "m" + (i + 1), home, away, hg: null, ag: null }));
+}
+
+function standings(n) {
+  const rows = n.teams.map(t => ({ team: t, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, Pts: 0 }));
+  const by = Object.fromEntries(rows.map(r => [r.team.id, r]));
+  n.matches.filter(played).forEach(m => {
+    const h = by[m.home], a = by[m.away]; if (!h || !a) return;
+    h.P++; a.P++; h.GF += m.hg; h.GA += m.ag; a.GF += m.ag; a.GA += m.hg;
+    if (m.hg > m.ag) { h.W++; a.L++; h.Pts += CONFIG.POINTS_WIN; }
+    else if (m.hg < m.ag) { a.W++; h.L++; a.Pts += CONFIG.POINTS_WIN; }
+    else { h.D++; a.D++; h.Pts += CONFIG.POINTS_DRAW; a.Pts += CONFIG.POINTS_DRAW; }
+  });
+  rows.forEach(r => (r.GD = r.GF - r.GA));
+  rows.sort((x, y) => y.Pts - x.Pts || y.GD - x.GD || y.GF - x.GF);
+  return rows;
+}
+const sameRank = (a, b) => a.Pts === b.Pts && a.GD === b.GD && a.GF === b.GF;
+
+function tableHtml(n, rows) {
+  const anyPlayed = rows.some(r => r.P);
+  return `<div class="scroll"><table>
+    <tr><th>#</th><th>Couple</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th></tr>
+    ${rows.map((r, i) => `<tr class="${anyPlayed && sameRank(r, rows[0]) ? "lead" : ""}">
+      <td>${i + 1}</td><td>${dot(colorOf(n, r.team.id))}${esc(teamName(r.team))}</td>
+      <td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GF}</td><td>${r.GA}</td>
+      <td>${r.GD > 0 ? "+" : ""}${r.GD}</td><td class="pts">${r.Pts}</td></tr>`).join("")}
+  </table></div>`;
+}
+
+/* ---------- views ---------- */
+function viewSetup() {
+  const all = [...CONFIG.PLAYERS, ...draft.guests];
+  const sel = all.filter(p => draft.selected.has(p));
+  const ok = sel.length >= 4 && sel.length % 2 === 0;
+  const last = nights.find(n => n.finished);
+  const nMatches = draft.teams ? roundRobin(draft.teams.map(t => t.id), draft.legs).length : 0;
+  return `
+  ${last ? `<div class="card champ"><div class="muted small">Reigning champions · ${fmtDate(last.date)}</div>
+     <div class="trophy">🏆</div><b>${champNames(last)}</b></div>` : ""}
+  <section class="card">
+    <h2>Who's playing tonight?</h2>
+    <div class="chips">${all.map(p => `<button class="chip ${draft.selected.has(p) ? "on" : ""}" data-action="toggle" data-p="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+    <form class="row" data-form="guest"><input id="guest" placeholder="Add a guest" maxlength="20" style="flex:1"><button class="btn">Add</button></form>
+    <p class="muted small">${sel.length} selected${ok ? "" : " · you need an even number (4, 6, 8…)"}</p>
+    <label class="row">Games vs each couple:
+      <select id="legs">${[1, 2, 3, 4].map(n => `<option value="${n}" ${n == draft.legs ? "selected" : ""}>${n}</option>`).join("")}</select>
+    </label>
+    <button class="btn ${draft.teams ? "" : "primary"} big" data-action="make-teams" ${ok ? "" : "disabled"}>🎲 ${draft.teams ? "Reshuffle couples" : "Make couples"}</button>
+  </section>
+  ${draft.teams ? `<section class="card">
+    <h2>Tonight's couples</h2>
+    ${draft.teams.map((t, i) => `<div class="team">${dot(COLORS[i % COLORS.length])}${esc(teamName(t))}</div>`).join("")}
+    <p class="muted small">${nMatches} matches scheduled · couples from last night are avoided when possible</p>
+    <button class="btn primary big" data-action="start">Start the night ⚽</button>
+  </section>` : ""}`;
+}
+
+function viewNight(n) {
+  const rows = standings(n);
+  const next = n.matches.find(m => !played(m));
+  const left = n.matches.filter(m => !played(m)).length;
+  const tName = id => `${dot(colorOf(n, id))}<span>${esc(teamName(teamOf(n, id)))}</span>`;
+  let num = 0;
+  const matches = n.matches.map(m => {
+    const isEdit = !played(m) || editing.has(m.id);
+    const label = m.extra ? "Extra match" : "Match " + ++num;
+    const resting = n.teams.filter(t => t.id !== m.home && t.id !== m.away);
+    return `<div class="match ${next && m.id === next.id ? "next" : ""} ${isEdit ? "" : "done"}">
+      <div class="mhead"><span>${label}</span>
+        ${next && m.id === next.id ? `<span class="tag">NEXT UP</span>` : ""}
+        ${!played(m) && resting.length ? `<span>· Resting: ${resting.map(t => esc(teamName(t))).join(", ")}</span>` : ""}
+      </div>
+      <div class="mrow">
+        <span class="tname">${tName(m.home)}</span>
+        ${isEdit
+          ? `<span class="scorein"><input id="hg-${m.id}" type="number" inputmode="numeric" min="0" max="99" value="${played(m) ? m.hg : ""}">–<input id="ag-${m.id}" type="number" inputmode="numeric" min="0" max="99" value="${played(m) ? m.ag : ""}"></span>`
+          : `<span class="score">${m.hg} – ${m.ag}</span>`}
+        <span class="tname right">${tName(m.away)}</span>
+      </div>
+      <div class="mactions">
+        ${isEdit
+          ? `${m.extra && !played(m) ? `<button class="btn small ghost" data-action="remove-match" data-id="${m.id}">Remove</button>` : ""}
+             ${editing.has(m.id) ? `<button class="btn small ghost" data-action="cancel-edit" data-id="${m.id}">Cancel</button>` : ""}
+             <button class="btn small primary" data-action="save-match" data-id="${m.id}">Save score</button>`
+          : `<button class="btn small ghost" data-action="edit" data-id="${m.id}">Edit</button>`}
+      </div>
+    </div>`;
+  }).join("");
+
+  return `
+  <section class="card">
+    <h2>Standings · ${fmtDate(n.date)}</h2>
+    ${tableHtml(n, rows)}
+    <p class="muted small" style="margin-bottom:0">${left ? `${left} match${left > 1 ? "es" : ""} left` : "All matches played — finish the night to crown the champions!"} · Win ${CONFIG.POINTS_WIN} pts, draw ${CONFIG.POINTS_DRAW}</p>
+  </section>
+  <section class="card">
+    <h2>Matches</h2>
+    ${matches}
+    ${showExtra ? `<div class="match"><div class="mhead">Add an extra match (decider, revenge…)</div>
+      <div class="split">
+        <select id="xa">${n.teams.map(t => `<option value="${t.id}">${esc(teamName(t))}</option>`).join("")}</select>
+        <span class="muted">vs</span>
+        <select id="xb">${n.teams.map((t, i) => `<option value="${t.id}" ${i === 1 ? "selected" : ""}>${esc(teamName(t))}</option>`).join("")}</select>
+      </div>
+      <div class="mactions"><button class="btn small ghost" data-action="extra-toggle">Cancel</button><button class="btn small primary" data-action="extra-add">Add match</button></div>
+    </div>` : `<button class="btn ghost" style="width:100%" data-action="extra-toggle">+ Extra match</button>`}
+  </section>
+  <button class="btn primary big" data-action="finish">🏁 Finish night & crown champions</button>
+  <div class="row end"><button class="btn small danger" data-action="delete" data-id="${n.id}">Cancel this night</button></div>`;
+}
+
+function viewTonight() {
+  const cur = nights.find(n => !n.finished);
+  return cur ? viewNight(cur) : viewSetup();
+}
+
+function viewHistory() {
+  const done = nights.filter(n => n.finished);
+  if (!done.length) return `<div class="card empty">No finished nights yet.<br>Play one and it will show up here.</div>`;
+  return done.map(n => {
+    const games = n.matches.filter(played);
+    return `<details class="card night">
+      <summary><div><div class="muted small">${fmtDate(n.date)}</div><div>🏆 <b>${champNames(n)}</b></div></div>
+        <span class="muted small">${games.length} games ▾</span></summary>
+      ${tableHtml(n, standings(n))}
+      <div style="margin-top:12px">${games.map(m => `<div class="hm"><span>${esc(teamName(teamOf(n, m.home)))}</span><b>${m.hg} – ${m.ag}</b><span>${esc(teamName(teamOf(n, m.away)))}</span></div>`).join("")}</div>
+      <div class="row end"><button class="btn small ghost" data-action="reopen" data-id="${n.id}">Reopen</button>
+        <button class="btn small danger" data-action="delete" data-id="${n.id}">Delete</button></div>
+    </details>`;
+  }).join("") + `<div class="row end"><button class="btn small ghost" data-action="backup">⬇ Download backup</button></div>`;
+}
+
+function computeStats() {
+  const P = {}, C = {};
+  const get = (o, k) => (o[k] ??= { name: k, nights: 0, titles: 0, MP: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0 });
+  nights.forEach(n => {
+    const champs = new Set(n.finished ? n.champions || [] : []);
+    n.teams.forEach(t => {
+      const c = get(C, pairKey(t.players)); c.nights++; if (champs.has(t.id)) c.titles++;
+      t.players.forEach(p => { const s = get(P, p); s.nights++; if (champs.has(t.id)) s.titles++; });
+    });
+    n.matches.filter(played).forEach(m => {
+      [[m.home, m.hg, m.ag], [m.away, m.ag, m.hg]].forEach(([tid, gf, ga]) => {
+        const t = teamOf(n, tid); if (!t) return;
+        const res = gf > ga ? "W" : gf < ga ? "L" : "D";
+        [get(C, pairKey(t.players)), ...t.players.map(p => get(P, p))].forEach(s => { s.MP++; s[res]++; s.GF += gf; s.GA += ga; });
+      });
+    });
+  });
+  const sort = a => a.sort((x, y) => y.titles - x.titles || pct(y) - pct(x) || (y.GF - y.GA) - (x.GF - x.GA) || y.MP - x.MP);
+  return { players: sort(Object.values(P)), couples: sort(Object.values(C)) };
+}
+
+function viewStats() {
+  const { players, couples } = computeStats();
+  if (!players.length) return `<div class="card empty">No stats yet.</div>`;
+  const gd = s => { const d = s.GF - s.GA; return (d > 0 ? "+" : "") + d; };
+  const tbl = (list, label) => `<div class="scroll"><table>
+    <tr><th>#</th><th>${label}</th><th>🏆</th><th>Nights</th><th>MP</th><th>W-D-L</th><th>Win%</th><th>GD</th></tr>
+    ${list.map((s, i) => `<tr class="${i === 0 && s.titles ? "lead" : ""}"><td>${i + 1}</td><td>${esc(s.name)}</td><td class="pts">${s.titles}</td>
+      <td>${s.nights}</td><td>${s.MP}</td><td>${s.W}-${s.D}-${s.L}</td><td>${pct(s)}%</td><td>${gd(s)}</td></tr>`).join("")}
+  </table></div>`;
+  return `<section class="card"><h2>Players · all time</h2>${tbl(players, "Player")}</section>
+          <section class="card"><h2>Couples · all time</h2>${tbl(couples, "Couple")}</section>
+          <p class="muted small">Ranked by nights won (🏆), then win %, then goal difference.</p>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  const vals = {};
+  $app.querySelectorAll("input[id], select[id]").forEach(el => (vals[el.id] = el.value));
+  const focused = document.activeElement && document.activeElement.id;
+  $app.innerHTML = loading ? `<div class="card empty">Loading…</div>` : { tonight: viewTonight, history: viewHistory, stats: viewStats }[tab]();
+  Object.entries(vals).forEach(([id, v]) => { const el = document.getElementById(id); if (el && v !== "") el.value = v; });
+  if (focused) document.getElementById(focused)?.focus();
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.getElementById("banner").innerHTML =
+    (error ? `<div class="banner err">${esc(error)}</div>` : "") +
+    (!REMOTE ? `<div class="banner">Local mode: results are saved only on this device. Add your Supabase URL and key in the CONFIG to share them with everyone.</div>` : "");
+}
+
+async function reload() {
+  try {
+    nights = (await db.all()).filter(Boolean).sort((a, b) => b.id.localeCompare(a.id));
+    error = "";
+  } catch (e) { error = "Couldn't reach the database: " + e.message; }
+  loading = false;
+  render();
+}
+
+// Always re-read the night before changing it, so two phones don't overwrite each other.
+async function updateNight(id, fn) {
+  const n = (await db.get(id)) || clone(nights.find(x => x.id === id));
+  if (!n) throw new Error("That night no longer exists.");
+  fn(n);
+  await db.save(n);
+}
+
+async function withBusy(fn) {
+  if (busy) return;
+  busy = true; document.body.classList.add("busy");
+  try { await fn(); } catch (e) { error = e.message || String(e); render(); }
+  finally { busy = false; document.body.classList.remove("busy"); }
+}
+
+/* ---------- events ---------- */
+const val = id => document.getElementById(id)?.value ?? "";
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-action]"); if (!b) return;
+  const a = b.dataset.action, id = b.dataset.id;
+  const cur = nights.find(n => !n.finished);
+
+  switch (a) {
+    case "tab": tab = b.dataset.tab; render(); window.scrollTo(0, 0); return;
+    case "refresh": loading = !nights.length; withBusy(reload); return;
+    case "toggle": {
+      const p = b.dataset.p; draft.selected.has(p) ? draft.selected.delete(p) : draft.selected.add(p);
+      draft.teams = null; render(); return;
+    }
+    case "make-teams": {
+      const all = [...CONFIG.PLAYERS, ...draft.guests].filter(p => draft.selected.has(p));
+      draft.teams = makeTeams(all); render(); return;
+    }
+    case "start": return withBusy(async () => {
+      const night = {
+        id: "n" + Date.now(), date: new Date().toISOString(), legs: draft.legs,
+        teams: draft.teams, matches: roundRobin(draft.teams.map(t => t.id), draft.legs),
+        finished: false, champions: null,
+      };
+      await db.save(night); draft.teams = null; await reload();
+    });
+    case "edit": editing.add(id); render(); return;
+    case "cancel-edit": editing.delete(id); render(); return;
+    case "save-match": {
+      const hs = val("hg-" + id).trim(), as = val("ag-" + id).trim();
+      const hg = Number(hs), ag = Number(as);
+      if (hs === "" || as === "" || !Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) {
+        alert("Enter both scores (whole numbers)."); return;
+      }
+      return withBusy(async () => {
+        await updateNight(cur.id, n => { const m = n.matches.find(x => x.id === id); if (m) { m.hg = hg; m.ag = ag; } });
+        editing.delete(id);
+        ["hg-", "ag-"].forEach(p => { const el = document.getElementById(p + id); if (el) el.value = ""; });
+        await reload();
+      });
+    }
+    case "remove-match": return withBusy(async () => {
+      await updateNight(cur.id, n => { n.matches = n.matches.filter(m => m.id !== id); }); await reload();
+    });
+    case "extra-toggle": showExtra = !showExtra; render(); return;
+    case "extra-add": {
+      const home = val("xa"), away = val("xb");
+      if (home === away) { alert("Pick two different couples."); return; }
+      return withBusy(async () => {
+        await updateNight(cur.id, n => n.matches.push({ id: "x" + Date.now(), home, away, hg: null, ag: null, extra: true }));
+        showExtra = false; await reload();
+      });
+    }
+    case "finish": {
+      const rows = standings(cur);
+      if (!rows.some(r => r.P)) { alert("Play at least one match first!"); return; }
+      const left = cur.matches.filter(m => !played(m)).length;
+      if (left && !confirm(`${left} match${left > 1 ? "es are" : " is"} still unplayed. Finish anyway?`)) return;
+      const top = rows.filter(r => sameRank(r, rows[0]));
+      if (top.length > 1 && !confirm("It's a tie at the top! Press Cancel to add a decider match, or OK to share the title.")) {
+        showExtra = true; render(); return;
+      }
+      return withBusy(async () => {
+        await updateNight(cur.id, n => { n.finished = true; n.finishedAt = new Date().toISOString(); n.champions = top.map(r => r.team.id); });
+        editing.clear(); await reload();
+      });
+    }
+    case "reopen": {
+      if (cur) { alert("Finish or cancel tonight's night first."); return; }
+      return withBusy(async () => {
+        await updateNight(id, n => { n.finished = false; n.champions = null; });
+        tab = "tonight"; await reload();
+      });
+    }
+    case "delete": {
+      if (!confirm("Delete this night and all its results? This can't be undone.")) return;
+      return withBusy(async () => { await db.remove(id); await reload(); });
+    }
+    case "backup": {
+      const blob = new Blob([JSON.stringify(nights, null, 2)], { type: "application/json" });
+      const link = Object.assign(document.createElement("a"), {
+        href: URL.createObjectURL(blob), download: `fifa-night-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      });
+      document.body.appendChild(link); link.click(); link.remove();
+      return;
+    }
+  }
+});
+
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.dataset.form !== "guest") return;
+  const input = document.getElementById("guest"), name = input.value.trim();
+  if (!name) return;
+  if (![...CONFIG.PLAYERS, ...draft.guests].includes(name)) draft.guests.push(name);
+  draft.selected.add(name); draft.teams = null; input.value = ""; render();
+});
+
+document.addEventListener("change", e => {
+  if (e.target.id === "legs") { draft.legs = Number(e.target.value); render(); }
+});
+
+// Keep everyone's phone in sync: refresh when the page comes back into view, and every 20s while idle.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && REMOTE && !busy) reload(); });
+setInterval(() => {
+  const typing = ["INPUT", "SELECT"].includes(document.activeElement?.tagName);
+  if (REMOTE && document.visibilityState === "visible" && !typing && !busy) reload();
+}, 20000);
+
+render();
+reload();
+</script>
+</body>
+</html>
