@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Bufa: fat buffalo with a red beard -->
+  <defs><clipPath id="c"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+  <circle cx="50" cy="50" r="50" fill="#6b3cff"/>
+  <g clip-path="url(#c)">
+    <ellipse cx="50" cy="104" rx="56" ry="40" fill="#4a2e1e" stroke="#24160d" stroke-width="3"/>
+    <ellipse cx="50" cy="104" rx="30" ry="26" fill="#6e4a33"/>
+    <path d="M28 76 q6 -6 12 0 M60 76 q6 -6 12 0" fill="none" stroke="#24160d" stroke-width="2" opacity=".6"/>
+  </g>
+  <path d="M29 37 C14 36 8 24 14 11 C18 22 24 26 33 28Z" fill="#efe3c8" stroke="#24160d" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M71 37 C86 36 92 24 86 11 C82 22 76 26 67 28Z" fill="#efe3c8" stroke="#24160d" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="24" cy="44" rx="7" ry="4" transform="rotate(-15 24 44)" fill="#5c3a25" stroke="#24160d" stroke-width="2"/>
+  <ellipse cx="76" cy="44" rx="7" ry="4" transform="rotate(15 76 44)" fill="#5c3a25" stroke="#24160d" stroke-width="2"/>
+  <path d="M36 62 C34 80 42 92 50 96 C58 92 66 80 64 62 C59 68 55 69 50 69 C45 69 41 68 36 62Z" fill="#c8452f" stroke="#7d2516" stroke-width="2"/>
+  <path d="M43 70 L44 86 M50 71 L50 92 M57 70 L56 86" stroke="#9b2f1d" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="50" cy="46" rx="24" ry="22" fill="#6b4228" stroke="#24160d" stroke-width="2.5"/>
+  <g fill="#3a2416">
+    <circle cx="36" cy="28" r="6"/><circle cx="44" cy="24" r="6.5"/><circle cx="52" cy="23" r="6.5"/><circle cx="60" cy="25" r="6"/><circle cx="66" cy="31" r="5"/><circle cx="34" cy="34" r="4.5"/>
+  </g>
+  <path d="M37 42 q5 -3 9 0 M54 42 q5 -3 9 0" fill="none" stroke="#24160d" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="41.5" cy="45" r="2.6" fill="#140b05"/><circle cx="58.5" cy="45" r="2.6" fill="#140b05"/>
+  <ellipse cx="50" cy="58" rx="14" ry="10" fill="#8a5a3a" stroke="#24160d" stroke-width="2"/>
+  <ellipse cx="44.5" cy="57" rx="2.8" ry="3.6" fill="#24160d"/><ellipse cx="55.5" cy="57" rx="2.8" ry="3.6" fill="#24160d"/>
+  <path d="M44 64 Q50 67 56 64" fill="none" stroke="#24160d" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

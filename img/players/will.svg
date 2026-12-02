@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Will: big nose and a yellow-blue-red shirt -->
+  <defs><clipPath id="c"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+  <circle cx="50" cy="50" r="50" fill="#00c853"/>
+  <g clip-path="url(#c)">
+    <rect x="42" y="58" width="16" height="16" rx="6" fill="#b97a50"/>
+    <path d="M8 104 C10 80 27 71 50 71 C73 71 90 80 92 104Z" fill="#fcd116"/>
+    <path d="M39 71 L50 82 L61 71" fill="none" stroke="#003893" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M36 70.5 L50 85 L64 70.5" fill="none" stroke="#ce1126" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M14 86 L22 79 M86 86 L78 79" stroke="#003893" stroke-width="4"/>
+    <path d="M12 90 L20 83 M88 90 L80 83" stroke="#ce1126" stroke-width="3"/>
+  </g>
+  <circle cx="30.5" cy="44" r="5" fill="#c98c5f" stroke="#4a2c17" stroke-width="2"/>
+  <circle cx="69.5" cy="44" r="5" fill="#c98c5f" stroke="#4a2c17" stroke-width="2"/>
+  <circle cx="50" cy="42" r="20" fill="#c98c5f" stroke="#4a2c17" stroke-width="2"/>
+  <g fill="#1b1b1b">
+    <circle cx="34" cy="30" r="5"/><circle cx="41" cy="24" r="5.5"/><circle cx="50" cy="22" r="6"/>
+    <circle cx="59" cy="24" r="5.5"/><circle cx="66" cy="30" r="5"/><circle cx="31" cy="36" r="3.5"/><circle cx="69" cy="36" r="3.5"/>
+  </g>
+  <path d="M37 33 L46 32 M54 32 L63 33" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="42" cy="38" r="2.4" fill="#1b1b1b"/><circle cx="58" cy="38" r="2.4" fill="#1b1b1b"/>
+  <path d="M40 60.5 Q50 69 60 60.5" fill="#fff" stroke="#4a2c17" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M50 36 C42 40 38 50 40 55 C42 60 58 60 60 55 C62 50 58 40 50 36Z" fill="#b8784b" stroke="#4a2c17" stroke-width="2"/>
+  <ellipse cx="45.5" cy="55.5" rx="2.6" ry="1.8" fill="#4a2c17"/><ellipse cx="54.5" cy="55.5" rx="2.6" ry="1.8" fill="#4a2c17"/>
+  <path d="M46 42 Q44 47 45 50" fill="none" stroke="#d9a072" stroke-width="2" stroke-linecap="round"/>
+</svg>

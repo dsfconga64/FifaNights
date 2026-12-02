@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Emiliano: turtle -->
+  <defs><clipPath id="c"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+  <circle cx="50" cy="50" r="50" fill="#00a8ff"/>
+  <g clip-path="url(#c)">
+    <rect x="39" y="50" width="22" height="28" rx="9" fill="#8cc66b" stroke="#2f4f1a" stroke-width="3"/>
+    <ellipse cx="50" cy="100" rx="47" ry="32" fill="#4e7d2c" stroke="#2f4f1a" stroke-width="3"/>
+    <g fill="#79a843" stroke="#2f4f1a" stroke-width="2.5">
+      <polygon points="50,74 63,81 63,95 50,102 37,95 37,81"/>
+      <polygon points="23,84 33,90 33,102 23,108 13,102 13,90"/>
+      <polygon points="77,84 87,90 87,102 77,108 67,102 67,90"/>
+    </g>
+    <path d="M6 92 Q50 64 94 92" fill="none" stroke="#c9a64a" stroke-width="4"/>
+  </g>
+  <ellipse cx="50" cy="40" rx="25" ry="22" fill="#8cc66b" stroke="#2f4f1a" stroke-width="3"/>
+  <circle cx="58" cy="22" r="3" fill="#6fae4f"/><circle cx="40" cy="24" r="2.2" fill="#6fae4f"/><circle cx="66" cy="30" r="2" fill="#6fae4f"/>
+  <circle cx="40" cy="37" r="7.5" fill="#fff" stroke="#2f4f1a" stroke-width="2"/>
+  <circle cx="60" cy="37" r="7.5" fill="#fff" stroke="#2f4f1a" stroke-width="2"/>
+  <circle cx="41.5" cy="38" r="3.8" fill="#1b1b1b"/><circle cx="58.5" cy="38" r="3.8" fill="#1b1b1b"/>
+  <circle cx="43" cy="36.5" r="1.3" fill="#fff"/><circle cx="60" cy="36.5" r="1.3" fill="#fff"/>
+  <circle cx="47" cy="46" r="1.1" fill="#2f4f1a"/><circle cx="53" cy="46" r="1.1" fill="#2f4f1a"/>
+  <path d="M39 51 Q50 60 61 51" fill="none" stroke="#2f4f1a" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="31" cy="47" r="3.5" fill="#f29a8f" opacity=".7"/><circle cx="69" cy="47" r="3.5" fill="#f29a8f" opacity=".7"/>
+</svg>

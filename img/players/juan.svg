@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Juan: blue-and-gold shirt and a cigar -->
+  <defs>
+    <clipPath id="c"><circle cx="50" cy="50" r="50"/></clipPath>
+    <clipPath id="s"><path d="M8 104 C10 80 27 70 50 70 C73 70 90 80 92 104Z"/></clipPath>
+  </defs>
+  <circle cx="50" cy="50" r="50" fill="#e6007e"/>
+  <g clip-path="url(#c)">
+    <rect x="42" y="56" width="16" height="18" rx="6" fill="#d9a77c"/>
+    <path d="M8 104 C10 80 27 70 50 70 C73 70 90 80 92 104Z" fill="#0b2f6b"/>
+    <rect x="0" y="82" width="100" height="11" fill="#f7b500" clip-path="url(#s)"/>
+    <path d="M41 70 L50 79 L59 70" fill="none" stroke="#f7b500" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <circle cx="30.5" cy="44" r="5" fill="#d9a77c" stroke="#5a3a22" stroke-width="2"/>
+  <circle cx="69.5" cy="44" r="5" fill="#d9a77c" stroke="#5a3a22" stroke-width="2"/>
+  <circle cx="50" cy="42" r="20" fill="#e8b98f" stroke="#5a3a22" stroke-width="2"/>
+  <path d="M33 48 C35 60 42 63.5 50 63.5 C58 63.5 65 60 67 48 C63 56 57 57.5 50 57.5 C43 57.5 37 56 33 48Z" fill="#5a3a22" opacity=".3"/>
+  <path d="M30 41 C28 25 38 18 50 18 C62 18 72 25 70 41 C67 31 60 27.5 50 27.5 C40 27.5 33 31 30 41Z" fill="#2b1a10"/>
+  <path d="M38 34.5 L46 33.5 M54 33.5 L62 34.5" stroke="#2b1a10" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="43" cy="40" r="2.4" fill="#1b1b1b"/><circle cx="57" cy="40" r="2.4" fill="#1b1b1b"/>
+  <path d="M48 44 Q50 48 52 46" fill="none" stroke="#5a3a22" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M43 52.5 Q48 54.5 54 51.5" fill="none" stroke="#5a3a22" stroke-width="2" stroke-linecap="round"/>
+  <g transform="rotate(14 53 52)">
+    <rect x="52" y="49.5" width="24" height="5.5" rx="2.5" fill="#7a4a24" stroke="#3b2412" stroke-width="1"/>
+    <rect x="57" y="49.5" width="3.5" height="5.5" fill="#d62828"/>
+    <rect x="73" y="49.5" width="4" height="5.5" rx="1.5" fill="#a5a5a5"/>
+    <circle cx="77.5" cy="52.25" r="1.8" fill="#ff6a00"/>
+  </g>
+  <path d="M80 50 c-3.5-4 3.5-6 0-10 c-3.5-4 3.5-6 0-10" fill="none" stroke="#f2f2f2" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+</svg>
