@@ -141,3 +141,11 @@ details.night b { color: var(--gold); }
 .bignum span { font-size: 18px; color: var(--text); font-weight: 700; }
 .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
 .modal-actions .btn { flex: 1; padding: 13px; }
+
+/* WhatsApp share */
+.btn.wa { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+  background: #25d366; border-color: #25d366; color: #062b14; }
+.btn.wa.big { width: 100%; padding: 13px; font-size: 16px; }
+.champ .share { margin-top: 14px; }
+.h2row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.h2row h2 { margin: 0; }
