@@ -103,6 +103,33 @@ function sides(n, m) {
   return [(teamOf(n, m.home) || { players: [] }).players, (teamOf(n, m.away) || { players: [] }).players];
 }
 const sideName = ps => ps.map(pname).join(" & ");
+
+/* ---------- WhatsApp sharing ---------- */
+// Plain-text summary of a night, using WhatsApp formatting (*bold*).
+function shareText(n) {
+  const legacy = isLegacy(n), rows = standings(n);
+  const who = r => (legacy ? teamName(r.team) : pname(r.id));
+  const medal = i => ["🥇", "🥈", "🥉"][i] || `${i + 1}.`;
+  const games = n.matches.filter(played);
+  const lines = [`⚽🦙 *Noches de Fifa/Fafa* · ${fmtDate(n.date)}`];
+  if (n.finished) {
+    const champs = (n.champions || []).map(id => (legacy ? teamName(teamOf(n, id)) : pname(id)));
+    lines.push(`🏆 ${champs.length > 1 ? "Campeones" : "Campeón"}: *${champs.join(" / ")}*`);
+  } else {
+    lines.push(`⏱️ Tabla en vivo · ${games.length}/${n.matches.length} partidos jugados`);
+  }
+  lines.push("", "*Tabla*");
+  rows.forEach((r, i) => lines.push(`${medal(i)} ${who(r)} — ${r.Pts} pts (${r.W}G ${r.D}E ${r.L}P, DG ${r.GD > 0 ? "+" : ""}${r.GD})`));
+  if (games.length) {
+    lines.push("", "*Partidos*");
+    games.forEach(m => { const [h, a] = sides(n, m); lines.push(`${sideName(h)} ${m.hg}–${m.ag} ${sideName(a)}`); });
+  }
+  if (location.protocol.startsWith("http")) lines.push("", location.origin + location.pathname);
+  return lines.join("\n");
+}
+// wa.me opens the WhatsApp app on phones and WhatsApp Web on computers, with the text ready to send.
+const waBtn = (n, label = "Compartir por WhatsApp", small = false) =>
+  `<a class="btn wa ${small ? "small" : "big"}" href="${esc("https://wa.me/?text=" + encodeURIComponent(shareText(n)))}" target="_blank" rel="noopener">📲 ${label}</a>`;
 const nightPlayers = n => n.players || [...new Set((n.teams || []).flatMap(t => t.players))];
 function champNames(n) {
   const c = n.champions || [];
@@ -214,7 +241,8 @@ function viewSetup() {
   const last = nights.find(n => n.finished);
   return `
   ${last ? `<div class="card champ"><div class="muted small">${(last.champions || []).length > 1 ? "Campeones" : "Campeón"} de la última noche · ${fmtDate(last.date)}</div>
-     <div class="trophy">🏆</div><b>${champNames(last)}</b></div>` : ""}
+     <div class="trophy">🏆</div><b>${champNames(last)}</b>
+     <div class="share">${waBtn(last, "Compartir resultados")}</div></div>` : ""}
   <section class="card">
     <h2>¿Quiénes juegan hoy?</h2>
     ${all.length ? `<div class="chips">${all.map(p => `<button class="chip ${draft.off.has(p.id) ? "" : "on"}" data-action="toggle" data-p="${esc(p.id)}">${av(p.id, "av-chip")}${esc(p.name)}</button>`).join("")}</div>`
@@ -289,7 +317,7 @@ function viewNight(n) {
 
   return `
   <section class="card">
-    <h2>Tabla · ${fmtDate(n.date)}</h2>
+    <div class="h2row"><h2>Tabla · ${fmtDate(n.date)}</h2>${waBtn(n, "Compartir", true)}</div>
     ${tableHtml(n, rows)}
     <p class="muted small" style="margin-bottom:0">${left ? `${plural(left, "partido", "partidos")} por jugar` : "Todos los partidos jugados."} · Victoria ${CONFIG.POINTS_WIN} pts, empate ${CONFIG.POINTS_DRAW} · Cada jugador suma lo que hace su equipo</p>
   </section>
@@ -320,7 +348,7 @@ function viewHistory() {
         <span class="muted small">${plural(games.length, "partido", "partidos")} ▾</span></summary>
       ${tableHtml(n, standings(n))}
       <div style="margin-top:12px">${games.map(m => { const [h, a] = sides(n, m); return `<div class="hm"><span>${esc(sideName(h))}</span><b>${m.hg} – ${m.ag}</b><span>${esc(sideName(a))}</span></div>`; }).join("")}</div>
-      <div class="row end"><button class="btn small ghost" data-action="reopen" data-id="${n.id}">Reabrir</button>
+      <div class="row end">${waBtn(n, "Compartir", true)}<button class="btn small ghost" data-action="reopen" data-id="${n.id}">Reabrir</button>
         <button class="btn small danger" data-action="delete" data-id="${n.id}">Borrar</button></div>
     </details>`;
   }).join("") + `<div class="row end"><button class="btn small ghost" data-action="backup">⬇ Descargar respaldo</button></div>`;
