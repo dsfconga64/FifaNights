@@ -69,8 +69,8 @@ const playersDb = {
 let nights = [], tab = "tonight", loading = true, error = "", busy = false;
 let players = [], byId = {}, playersError = "";
 let draft = { off: new Set() }; // off = players unticked for tonight
-let pending = null;            // round waiting for confirmation in the pop-up
-let editing = new Set(), showExtra = false;
+let pending = null;            // night waiting for confirmation in the pop-up
+let editing = new Set();
 
 /* ---------- helpers ---------- */
 const $app = document.getElementById("app");
@@ -103,6 +103,34 @@ function sides(n, m) {
   return [(teamOf(n, m.home) || { players: [] }).players, (teamOf(n, m.away) || { players: [] }).players];
 }
 const sideName = ps => ps.map(pname).join(" & ");
+
+/* ---------- WhatsApp sharing ---------- */
+// Plain-text summary of a night, using WhatsApp formatting (*bold*).
+function shareText(n) {
+  const legacy = isLegacy(n), rows = standings(n);
+  const who = r => (legacy ? teamName(r.team) : pname(r.id));
+  const medal = i => ["🥇", "🥈", "🥉"][i] || `${i + 1}.`;
+  const games = n.matches.filter(played);
+  const lines = [`⚽🦙 *Noches de Fifa/Fafa* · ${fmtDate(n.date)}`];
+  if (n.finished) {
+    const champs = (n.champions || []).map(id => (legacy ? teamName(teamOf(n, id)) : pname(id)));
+    lines.push(`🏆 ${champs.length > 1 ? "Campeones" : "Campeón"}: *${champs.join(" / ")}*`);
+  } else {
+    const rec = legacy ? 0 : recommendedFor(n);
+    lines.push(`⏱️ Tabla en vivo · ${plural(games.length, "partido jugado", "partidos jugados")}${rec ? ` de ${rec} recomendados` : ""}`);
+  }
+  lines.push("", "*Tabla*");
+  rows.forEach((r, i) => lines.push(`${medal(i)} ${who(r)} — ${r.Pts} pts (${r.W}G ${r.D}E ${r.L}P, DG ${r.GD > 0 ? "+" : ""}${r.GD})`));
+  if (games.length) {
+    lines.push("", "*Partidos*");
+    games.forEach(m => { const [h, a] = sides(n, m); lines.push(`${sideName(h)} ${m.hg}–${m.ag} ${sideName(a)}`); });
+  }
+  if (location.protocol.startsWith("http")) lines.push("", location.origin + location.pathname);
+  return lines.join("\n");
+}
+// wa.me opens the WhatsApp app on phones and WhatsApp Web on computers, with the text ready to send.
+const waBtn = (n, label = "Compartir por WhatsApp", small = false) =>
+  `<a class="btn wa ${small ? "small" : "big"}" href="${esc("https://wa.me/?text=" + encodeURIComponent(shareText(n)))}" target="_blank" rel="noopener">📲 ${label}</a>`;
 const nightPlayers = n => n.players || [...new Set((n.teams || []).flatMap(t => t.players))];
 function champNames(n) {
   const c = n.champions || [];
@@ -110,52 +138,57 @@ function champNames(n) {
   return c.map(id => esc(isLegacy(n) ? teamName(teamOf(n, id)) : pname(id))).join(" / ");
 }
 
-function shuffle(a) {
-  a = [...a];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
+/* ---------- recommended games + random matchup ----------
+   Recommended games: the fewest matches in which every pair of players can team up at least once
+   and everyone plays the same number of games. 4 players → 3, 5 → 5, 6 → 9, 8 → 14. */
+function recommendedGames(count) {
+  if (count < 4) return 0;
+  let games = Math.ceil((count * (count - 1)) / 4);   // each match uses 2 of the possible couples
+  while ((4 * games) % count !== 0) games++;          // ...and everyone plays the same number of games
+  return games;
 }
-
-/* ---------- match generator: rotating partners ----------
-   One round = everyone partners everyone else at least once, and everyone plays the same number of games.
-   Many random attempts are tried and the shortest round wins. */
-const k2 = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
+const recommendedFor = n => n.recommended || recommendedGames(nightPlayers(n).length);
 function* combos(arr, k, start = 0, acc = []) {
   if (acc.length === k) { yield acc; return; }
   for (let i = start; i < arr.length; i++) yield* combos(arr, k, i + 1, [...acc, arr[i]]);
 }
-function tryRound(ids) {
-  const games = Object.fromEntries(ids.map(i => [i, 0])), partners = new Map(), opp = new Map();
-  const total = (ids.length * (ids.length - 1)) / 2, out = [];
-  while (out.length < 80) {
-    const v = ids.map(i => games[i]);
-    if (partners.size === total && Math.min(...v) === Math.max(...v)) return out;
-    // the 4 players with the fewest games play next
-    const sorted = shuffle(ids).sort((a, b) => games[a] - games[b]);
-    const cut = games[sorted[3]], must = ids.filter(i => games[i] < cut), pool = ids.filter(i => games[i] === cut);
-    let best = null, bestScore = -Infinity;
-    for (const extra of combos(pool, 4 - must.length)) {
-      const [a, b, c, d] = [...must, ...extra];
-      for (const [p, q] of [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]]) {
-        const fresh = x => (partners.has(k2(...x)) ? -5 * partners.get(k2(...x)) : 10);
-        let score = fresh(p) + fresh(q) + Math.random() * 0.5;
-        for (const x of p) for (const y of q) score -= opp.get(k2(x, y)) || 0;
-        if (score > bestScore) { bestScore = score; best = [p, q]; }
-      }
-    }
-    const [p, q] = best;
-    out.push(Math.random() < 0.5 ? [p, q] : [q, p]);
-    [...p, ...q].forEach(i => games[i]++);
-    [p, q].forEach(x => partners.set(k2(...x), (partners.get(k2(...x)) || 0) + 1));
-    for (const x of p) for (const y of q) opp.set(k2(x, y), (opp.get(k2(x, y)) || 0) + 1);
-  }
-  return out;
+const lastMatch = n => n.matches[n.matches.length - 1];
+// Couples (as pair keys) that have already been put together tonight, with how many times.
+function couplesTonight(n) {
+  const together = new Map();
+  n.matches.forEach(m => sides(n, m).forEach(ps => together.set(pairKey(ps), (together.get(pairKey(ps)) || 0) + 1)));
+  return together;
 }
-function buildRound(ids) {
-  const tries = ids.length <= 8 ? 400 : 120;
-  let best = null;
-  for (let t = 0; t < tries; t++) { const r = tryRound(ids); if (!best || r.length < best.length) best = r; }
-  return best;
+// Couples who haven't played together yet tonight.
+function missingCouples(n) {
+  const together = couplesTonight(n);
+  return [...combos(nightPlayers(n).map(pid), 2)].map(pairKey).filter(k => !together.has(k));
+}
+// 🎲 Al azar: a random matchup that never repeats either couple from the previous match.
+// Among the allowed options it prefers players with fewer games, players who rested last match,
+// and couples who haven't teamed up yet tonight.
+function suggestMatch(n) {
+  const ids = nightPlayers(n).map(pid), last = lastMatch(n);
+  const lastCouples = new Set(last ? sides(n, last).map(pairKey) : []);
+  const lastIn = new Set(last ? sides(n, last).flat().map(pid) : []);
+  const games = Object.fromEntries(ids.map(i => [i, 0])), together = couplesTonight(n);
+  n.matches.forEach(m => sides(n, m).flat().forEach(p => (games[pid(p)] = (games[pid(p)] || 0) + 1)));
+  const options = [];
+  for (const four of combos(ids, 4)) {
+    const [a, b, c, d] = four;
+    for (const [p, q] of [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]]) {
+      if (lastCouples.has(pairKey(p)) || lastCouples.has(pairKey(q))) continue; // never repeat the previous couples
+      let score = 0;
+      four.forEach(x => { score -= 3 * games[x]; if (last && !lastIn.has(x)) score += 4; });
+      [p, q].forEach(x => { const t = together.get(pairKey(x)) || 0; score += t ? -3 * t : 6; });
+      options.push({ p, q, score });
+    }
+  }
+  if (!options.length) return null;
+  const best = Math.max(...options.map(o => o.score));
+  const top = options.filter(o => o.score >= best - 1);           // a little randomness among the best options
+  const pick = top[Math.floor(Math.random() * top.length)];
+  return Math.random() < 0.5 ? [pick.p, pick.q] : [pick.q, pick.p];
 }
 
 /* ---------- standings ---------- */
@@ -214,14 +247,15 @@ function viewSetup() {
   const last = nights.find(n => n.finished);
   return `
   ${last ? `<div class="card champ"><div class="muted small">${(last.champions || []).length > 1 ? "Campeones" : "Campeón"} de la última noche · ${fmtDate(last.date)}</div>
-     <div class="trophy">🏆</div><b>${champNames(last)}</b></div>` : ""}
+     <div class="trophy">🏆</div><b>${champNames(last)}</b>
+     <div class="share">${waBtn(last, "Compartir resultados")}</div></div>` : ""}
   <section class="card">
     <h2>¿Quiénes juegan hoy?</h2>
     ${all.length ? `<div class="chips">${all.map(p => `<button class="chip ${draft.off.has(p.id) ? "" : "on"}" data-action="toggle" data-p="${esc(p.id)}">${av(p.id, "av-chip")}${esc(p.name)}</button>`).join("")}</div>`
       : `<p class="muted">Todavía no hay jugadores.</p>`}
     <div class="row"><button class="btn small ghost" data-action="tab" data-tab="players">👥 Agregar o quitar jugadores</button></div>
-    <p class="muted small">${sel.length} seleccionados${ok ? "" : " · se necesitan al menos 4"} · Las parejas cambian en cada partido</p>
-    <button class="btn primary big" data-action="ask-round" ${ok ? "" : "disabled"}>🎲 Sortear partidos</button>
+    <p class="muted small">${sel.length} seleccionados${ok ? ` · recomendado: ${plural(recommendedGames(sel.length), "partido", "partidos")}` : " · se necesitan al menos 4"} · Ustedes eligen las parejas de cada partido</p>
+    <button class="btn primary big" data-action="ask-start" ${ok ? "" : "disabled"}>⚽ Empezar la noche</button>
   </section>`;
 }
 
@@ -250,7 +284,7 @@ function matchHtml(n, m, label, next) {
     </div>
     <div class="mactions">
       ${isEdit
-        ? `${m.extra && !played(m) ? `<button class="btn small ghost" data-action="remove-match" data-id="${m.id}">Quitar</button>` : ""}
+        ? `${!played(m) ? `<button class="btn small ghost" data-action="remove-match" data-id="${m.id}">Quitar</button>` : ""}
            ${editing.has(m.id) ? `<button class="btn small ghost" data-action="cancel-edit" data-id="${m.id}">Cancelar</button>` : ""}
            <button class="btn small primary" data-action="save-match" data-id="${m.id}">Guardar marcador</button>`
         : `<button class="btn small ghost" data-action="edit" data-id="${m.id}">Editar</button>`}
@@ -261,47 +295,51 @@ function matchHtml(n, m, label, next) {
 function viewNight(n) {
   const rows = standings(n);
   const next = n.matches.find(m => !played(m));
-  const left = n.matches.filter(m => !played(m)).length;
-  const rounds = [...new Set(n.matches.map(m => m.round || 1))].sort((a, b) => a - b);
-  const lastRound = rounds[rounds.length - 1] || 1;
-  const roundDone = !n.matches.some(m => (m.round || 1) === lastRound && !m.extra && !played(m));
+  const legacy = isLegacy(n), rec = legacy ? 0 : recommendedFor(n);
+  const playedN = n.matches.filter(played).length;
+  // Older nights were split into rounds; new nights are one list of matches.
+  const rounds = [...new Set(n.matches.map(m => m.round || 1))].sort((x, y) => x - y);
+  let k = 0;
+  const list = ms => ms.map(m => matchHtml(n, m, "Partido " + ++k, next)).join("");
+  const blocks = rounds.length > 1
+    ? rounds.map(r => `<section class="card"><h2>Ronda ${r}</h2>${list(n.matches.filter(m => (m.round || 1) === r))}</section>`).join("")
+    : `<section class="card"><h2>Partidos</h2>${n.matches.length ? list(n.matches) : `<p class="muted">Todavía no hay partidos. Elijan las parejas abajo o usen 🎲 Al azar.</p>`}</section>`;
 
-  const blocks = rounds.map(r => {
-    const ms = n.matches.filter(m => (m.round || 1) === r);
-    let k = 0;
-    const regular = ms.filter(m => !m.extra).length, playedN = ms.filter(m => !m.extra && played(m)).length;
-    return `<section class="card">
-      <h2>Ronda ${r} <span class="muted small">· ${playedN}/${regular} jugados</span></h2>
-      ${ms.map(m => matchHtml(n, m, m.extra ? "Partido extra" : "Partido " + ++k, next)).join("")}
-    </section>`;
-  }).join("");
+  const missing = legacy ? [] : missingCouples(n);
+  const progress = rec ? `<section class="card">
+    <div class="h2row"><h2>Progreso</h2><span class="muted small">${playedN} de ${rec} recomendados</span></div>
+    <div class="bar"><span style="width:${Math.min(100, Math.round((100 * playedN) / rec))}%"></span></div>
+    <p class="muted small" style="margin-bottom:0">${playedN >= rec
+      ? `✅ ¡Ya jugaron los ${rec} partidos recomendados!${missing.length ? "" : " Todos jugaron con todos."} Pueden seguir o terminar la noche.`
+      : missing.length
+        ? `Faltan por jugar juntos: ${missing.map(x => esc(pairName(x))).join(", ")}`
+        : "Todos ya jugaron con todos."}</p>
+  </section>` : "";
 
-  const pool = nightPlayers(n);
-  const opts = sel => pool.map(p => `<option value="${esc(pid(p))}" ${pid(p) === sel ? "selected" : ""}>${esc(pname(p))}</option>`).join("");
-  const extraForm = showExtra && !isLegacy(n) ? `<section class="card"><h2>Partido extra</h2>
+  const pool = nightPlayers(n).map(pid);
+  const sel = id => `<select id="${id}"><option value="">— jugador —</option>${pool.map(p => `<option value="${esc(p)}">${esc(pname(p))}</option>`).join("")}</select>`;
+  const last = lastMatch(n);
+  const newMatch = legacy ? "" : `<section class="card new-match" id="newmatch">
+      <h2>Nuevo partido</h2>
       <div class="xgrid">
-        <div><div class="muted small">Equipo 1</div><select id="xa1">${opts(pid(pool[0]))}</select><select id="xa2">${opts(pid(pool[1]))}</select></div>
+        <div><div class="muted small">Pareja A</div>${sel("xa1")}${sel("xa2")}</div>
         <div class="vs">vs</div>
-        <div><div class="muted small">Equipo 2</div><select id="xb1">${opts(pid(pool[2]))}</select><select id="xb2">${opts(pid(pool[3]))}</select></div>
+        <div><div class="muted small">Pareja B</div>${sel("xb1")}${sel("xb2")}</div>
       </div>
-      <div class="mactions"><button class="btn small ghost" data-action="extra-toggle">Cancelar</button><button class="btn small primary" data-action="extra-add">Agregar partido</button></div>
-    </section>` : "";
+      <p class="muted small">${last ? `Partido anterior: ${esc(sideName(sides(n, last)[0]))} vs ${esc(sideName(sides(n, last)[1]))}. 🎲 Al azar no repite esas parejas.` : "🎲 Al azar elige un partido por ustedes."}</p>
+      <div class="mactions"><button class="btn" data-action="random-match">🎲 Al azar</button><button class="btn primary" data-action="add-match">Agregar partido</button></div>
+    </section>`;
 
   return `
   <section class="card">
-    <h2>Tabla · ${fmtDate(n.date)}</h2>
+    <div class="h2row"><h2>Tabla · ${fmtDate(n.date)}</h2>${waBtn(n, "Compartir", true)}</div>
     ${tableHtml(n, rows)}
-    <p class="muted small" style="margin-bottom:0">${left ? `${plural(left, "partido", "partidos")} por jugar` : "Todos los partidos jugados."} · Victoria ${CONFIG.POINTS_WIN} pts, empate ${CONFIG.POINTS_DRAW} · Cada jugador suma lo que hace su equipo</p>
+    <p class="muted small" style="margin-bottom:0">Victoria ${CONFIG.POINTS_WIN} pts, empate ${CONFIG.POINTS_DRAW} · Cada jugador suma lo que hace su equipo</p>
   </section>
+  ${progress}
   ${blocks}
-  ${roundDone && !isLegacy(n) ? `<section class="card done-round">
-    <div class="trophy">✅</div><b>¡Ronda ${lastRound} completa!</b>
-    <p class="muted small">Todos jugaron con todos. ¿Otra ronda con parejas nuevas o terminan la noche?</p>
-    <button class="btn primary big" data-action="ask-round">🎲 Nueva ronda</button>
-  </section>` : ""}
-  ${extraForm}
-  ${!showExtra && !isLegacy(n) ? `<button class="btn ghost" style="width:100%;margin-bottom:12px" data-action="extra-toggle">+ Partido extra</button>` : ""}
-  <button class="btn ${roundDone ? "" : "primary"} big" data-action="finish">🏁 Terminar la noche y coronar al campeón</button>
+  ${newMatch}
+  <button class="btn ${rec && playedN >= rec ? "primary" : ""} big" data-action="finish">🏁 Terminar la noche y coronar al campeón</button>
   <div class="row end"><button class="btn small danger" data-action="delete" data-id="${n.id}">Cancelar esta noche</button></div>`;
 }
 
@@ -320,7 +358,7 @@ function viewHistory() {
         <span class="muted small">${plural(games.length, "partido", "partidos")} ▾</span></summary>
       ${tableHtml(n, standings(n))}
       <div style="margin-top:12px">${games.map(m => { const [h, a] = sides(n, m); return `<div class="hm"><span>${esc(sideName(h))}</span><b>${m.hg} – ${m.ag}</b><span>${esc(sideName(a))}</span></div>`; }).join("")}</div>
-      <div class="row end"><button class="btn small ghost" data-action="reopen" data-id="${n.id}">Reabrir</button>
+      <div class="row end">${waBtn(n, "Compartir", true)}<button class="btn small ghost" data-action="reopen" data-id="${n.id}">Reabrir</button>
         <button class="btn small danger" data-action="delete" data-id="${n.id}">Borrar</button></div>
     </details>`;
   }).join("") + `<div class="row end"><button class="btn small ghost" data-action="backup">⬇ Descargar respaldo</button></div>`;
@@ -392,24 +430,23 @@ function viewPlayers() {
   ${gone.length ? `<section class="card"><h2>Quitados</h2>
     ${gone.map(p => row(p, `<button class="btn small ghost" data-action="restore-player" data-id="${esc(p.id)}">Volver a agregar</button>`)).join("")}
   </section>` : ""}
-  <p class="muted small">Quitar a alguien solo lo saca de la lista para sortear partidos. Sus partidos, títulos y estadísticas se mantienen.</p>`;
+  <p class="muted small">Quitar a alguien solo lo saca de la lista de jugadores de la noche. Sus partidos, títulos y estadísticas se mantienen.</p>`;
 }
 
-// Pop-up shown before a round is drawn. Nothing is saved until "Aceptar".
+// Pop-up shown before the night starts, with the recommended number of games. Nothing is saved until "Empezar".
 function modalHtml() {
   if (!pending) return "";
-  const per = pending.matches.length * 4 / pending.ids.length;
-  const even = Number.isInteger(per);
+  const rec = recommendedGames(pending.ids.length), per = (rec * 4) / pending.ids.length;
   return `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">
-    <div class="trophy">🎲</div>
-    <h3>${pending.round === 1 ? "Sortear partidos" : `Ronda ${pending.round}`}</h3>
-    <p>Para que todos jueguen con todos hay que jugar</p>
-    <div class="bignum">${pending.matches.length} <span>partidos</span></div>
-    <p class="muted small">${pending.ids.length} jugadores · ${even ? `cada uno juega ${per} y descansa ${pending.matches.length - per}` : "los partidos se reparten lo más parejo posible"}.
-      Las parejas cambian en cada partido.</p>
+    <div class="trophy">⚽</div>
+    <h3>Empezar la noche</h3>
+    <p>Para que todos jueguen con todos recomendamos</p>
+    <div class="bignum">${rec} <span>partidos</span></div>
+    <p class="muted small">${pending.ids.length} jugadores · cada uno juega ${per} y descansa ${rec - per}.
+      Ustedes eligen las parejas de cada partido, o usan 🎲 Al azar.</p>
     <div class="modal-actions">
-      <button class="btn ghost" data-action="round-cancel">Cancelar</button>
-      <button class="btn primary" data-action="round-accept">Aceptar y sortear</button>
+      <button class="btn ghost" data-action="start-cancel">Cancelar</button>
+      <button class="btn primary" data-action="start-accept">Empezar</button>
     </div>
   </div></div>`;
 }
@@ -472,25 +509,17 @@ document.addEventListener("click", e => {
       const p = b.dataset.p; draft.off.has(p) ? draft.off.delete(p) : draft.off.add(p);
       render(); return;
     }
-    case "ask-round": {
-      // Work out the round in memory and ask first; nothing is saved yet.
-      const ids = cur ? nightPlayers(cur).map(pid) : activePlayers().filter(p => !draft.off.has(p.id)).map(p => p.id);
+    case "ask-start": {
+      const ids = activePlayers().filter(p => !draft.off.has(p.id)).map(p => p.id);
       if (ids.length < 4) { alert("Se necesitan al menos 4 jugadores."); return; }
-      const round = cur ? Math.max(0, ...cur.matches.map(m => m.round || 1)) + 1 : 1;
-      pending = { ids, round, matches: buildRound(shuffle(ids)) };
-      render(); return;
+      pending = { ids }; render(); return;
     }
-    case "round-cancel": pending = null; render(); return;
-    case "round-accept": {
+    case "start-cancel": pending = null; render(); return;
+    case "start-accept": {
       const p = pending; pending = null;
-      const mk = (pair, i) => ({ id: `r${p.round}m${i + 1}-${Date.now().toString(36)}`, round: p.round, home: pair[0], away: pair[1], hg: null, ag: null });
       return withBusy(async () => {
-        if (!cur) {
-          await db.save({ id: "n" + Date.now(), date: new Date().toISOString(), format: "rotate", players: p.ids,
-            matches: p.matches.map(mk), finished: false, champions: null });
-        } else {
-          await updateNight(cur.id, n => { n.matches.push(...p.matches.map(mk)); });
-        }
+        await db.save({ id: "n" + Date.now(), date: new Date().toISOString(), format: "rotate", players: p.ids,
+          recommended: recommendedGames(p.ids.length), matches: [], finished: false, champions: null });
         await reload(); window.scrollTo(0, 0);
       });
     }
@@ -521,14 +550,26 @@ document.addEventListener("click", e => {
     case "remove-match": return withBusy(async () => {
       await updateNight(cur.id, n => { n.matches = n.matches.filter(m => m.id !== id); }); await reload();
     });
-    case "extra-toggle": showExtra = !showExtra; render(); return;
-    case "extra-add": {
+    case "random-match": {
+      const pick = suggestMatch(cur);
+      if (!pick) { alert("No hay otra combinación sin repetir las parejas del partido anterior."); return; }
+      const [[a1, a2], [b1, b2]] = pick;
+      Object.entries({ xa1: a1, xa2: a2, xb1: b1, xb2: b2 }).forEach(([k, v]) => (document.getElementById(k).value = v));
+      return;
+    }
+    case "add-match": {
       const home = [val("xa1"), val("xa2")], away = [val("xb1"), val("xb2")];
-      if (new Set([...home, ...away]).size < 4) { alert("Escojan 4 jugadores diferentes."); return; }
-      const round = Math.max(1, ...cur.matches.map(m => m.round || 1));
+      if ([...home, ...away].some(x => !x)) { alert("Elijan los 4 jugadores del partido."); return; }
+      if (new Set([...home, ...away]).size < 4) { alert("Elijan 4 jugadores diferentes."); return; }
+      const last = lastMatch(cur);
+      const repeated = last ? [home, away].filter(c => sides(cur, last).some(s2 => pairKey(s2) === pairKey(c))) : [];
+      if (repeated.length && !confirm(repeated.length > 1
+        ? `Las parejas ${repeated.map(sideName).join(" y ")} ya jugaron en el partido anterior. ¿Agregar igual?`
+        : `La pareja ${sideName(repeated[0])} ya jugó en el partido anterior. ¿Agregar igual?`)) return;
       return withBusy(async () => {
-        await updateNight(cur.id, n => n.matches.push({ id: "x" + Date.now(), round, home, away, hg: null, ag: null, extra: true }));
-        showExtra = false; await reload();
+        await updateNight(cur.id, n => n.matches.push({ id: "m" + Date.now().toString(36), home, away, hg: null, ag: null }));
+        ["xa1", "xa2", "xb1", "xb2"].forEach(k => (document.getElementById(k).value = ""));
+        await reload();
       });
     }
     case "finish": {
@@ -538,8 +579,8 @@ document.addEventListener("click", e => {
       if (left && !confirm(`Falta${left > 1 ? "n" : ""} ${plural(left, "partido", "partidos")} por jugar. ¿Terminar de todos modos?`)) return;
       const top = rows.filter(r => sameRank(r, rows[0]));
       const topNames = top.map(r => (isLegacy(cur) ? teamName(r.team) : pname(r.id))).join(" y ");
-      if (top.length > 1 && !confirm(`¡Empate en el primer lugar entre ${topNames}! Aceptar para compartir el título, o Cancelar para jugar un partido extra.`)) {
-        showExtra = true; render(); return;
+      if (top.length > 1 && !confirm(`¡Empate en el primer lugar entre ${topNames}! Aceptar para compartir el título, o Cancelar para agregar un partido de desempate.`)) {
+        document.getElementById("newmatch")?.scrollIntoView({ behavior: "smooth" }); return;
       }
       return withBusy(async () => {
         await updateNight(cur.id, n => { n.finished = true; n.finishedAt = new Date().toISOString(); n.champions = top.map(r => (isLegacy(n) ? r.team.id : r.id)); });
