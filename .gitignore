@@ -1,0 +1,7 @@
+# macOS Finder files
+.DS_Store
+
+# Editor / OS clutter
+Thumbs.db
+.vscode/
+.idea/
