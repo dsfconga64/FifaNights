@@ -149,3 +149,13 @@ details.night b { color: var(--gold); }
 .champ .share { margin-top: 14px; }
 .h2row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .h2row h2 { margin: 0; }
+
+/* night progress + new match form */
+.bar { height: 10px; background: var(--card2); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+.bar span { display: block; height: 100%; background: var(--stripe); background-size: 400px 100%; border-radius: 999px; transition: width .3s; }
+.new-match { border-color: var(--gold); }
+.new-match .mactions .btn { flex: 1; }
+/* unplayed match: couples on top, score boxes on their own line, so full names always fit */
+.match:not(.done) .mrow { grid-template-columns: 1fr 1fr; row-gap: 10px; }
+.match:not(.done) .scorein { grid-column: 1 / -1; order: 3; justify-content: center; }
+.match:not(.done) .scorein input { width: 64px; }
